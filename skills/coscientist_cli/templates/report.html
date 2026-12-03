@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<!--
+Copyright 2026 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{{title}} - Co-Scientist</title>
+<style>
+  /* Colors and type follow the Co-Scientist web app; fonts are used only when
+     installed, since the page loads nothing. */
+  :root { --fg: #1f1f1f; --text2: #5e5e5e; --muted: #8f8f8f; --line: #e3e3e3;
+          --line2: #dde3ea; --green: #128937; --green-bg: #ecf6ef; --green-chip: #ddf8d8;
+          --red: #c5221f; --red-bg: #ffecee; --stat-bg: #faf9f8; --grey-bg: #f2f2f2;
+          --sans: "Google Sans Text", "Google Sans", Roboto, "Segoe UI", system-ui, sans-serif;
+          --serif: "Hedvig Letters Serif", "Google Sans", Georgia, "Times New Roman", serif;
+          --mono: "Google Sans Mono", "Roboto Mono", ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body { margin: 0; font: 16px/1.6 var(--sans); color: var(--fg); background: #fff; }
+  a { color: var(--green); }
+  .defs { position: absolute; }
+  .icon { width: 18px; height: 18px; fill: currentColor; flex: none; vertical-align: -3px; }
+
+  /* Top bar */
+  .bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px;
+         height: 56px; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--line); }
+  .bar .logo { width: 22px; height: 22px; fill: #1ea446; flex: none; }
+  .bar .name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .meta { margin-left: auto; color: var(--text2); font-size: 13px; white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }
+  .bar .meta:empty { display: none; }
+  .bar .meta span + span::before { content: "\00b7"; margin: 0 8px; }
+
+  main { max-width: 1360px; margin: 0 auto; padding: 0 80px 64px; }
+  h1,
+  h2,
+  .prose h1,
+  .prose h2 { font-family: var(--serif); font-weight: 400; }
+  .run-title { font-size: 34px; line-height: 44px; margin: 40px 0 16px; }
+
+  /* The run's state at the last refresh */
+  .run-state { display: inline-block; margin: 0 0 16px; padding: 6px 12px; border-radius: 8px; font-size: 14px;
+               background: var(--grey-bg); color: var(--fg); }
+  .run-state .n { font-weight: 500; }
+  .run-state small { color: var(--text2); font-size: 12px; margin-left: 4px; }
+  .run-state.st-failed { background: var(--red-bg); color: var(--red); }
+  .run-state.st-running,
+  .run-state.st-done { background: var(--green-bg); color: var(--green); }
+  .prose li > .n { font-weight: 500; }
+
+  /* Steps the run folder shows as done */
+  .steps { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; margin: 0 0 24px; padding: 0;
+           font-size: 14px; color: var(--text2); }
+  .steps li { display: flex; align-items: center; gap: 6px; }
+  .steps .done .icon { fill: var(--green); }
+  .steps .running { color: var(--green); }
+  .steps .running .icon { fill: var(--green); }
+  .steps .failed { color: var(--red); }
+  .steps .failed .icon { fill: var(--red); }
+  .steps .stale .icon { fill: #b16300; }
+  .steps .todo { color: var(--muted); }
+  .steps small { color: var(--muted); font-size: 12px; }
+  .steps .running small { color: var(--green); }
+  .steps .failed small { color: var(--red); }
+
+  /* Insights card with stat cards */
+  .insights { border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 0 0 32px; }
+  .insights-head { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+  .insights-head .icon { width: 32px; height: 32px; padding: 7px; border-radius: 8px;
+                         background: var(--green-bg); fill: var(--green); }
+  .abstract { color: var(--fg); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .abstract p { margin: 0 0 8px; }
+  .more { font-size: 14px; font-weight: 500; text-decoration: none; }
+  .more + .more { margin-left: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
+  .stat { background: var(--stat-bg); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; }
+  .stat-label { font-size: 13px; }
+  .stat-value { color: var(--green); font-size: 22px; line-height: 30px; }
+  .stat-note { color: var(--text2); font-size: 12px; }
+  .kvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .kv { background: var(--stat-bg); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; font-size: 13px; }
+  .kv .n { font-weight: 400; font-size: 15px; color: var(--green); }
+  .b-non-viable .kv.verdict .n,
+  .card.b-non-viable .fact .n { color: var(--red); }
+  .b-unscored .kv.verdict .n,
+  .card.b-unscored .fact .n { color: var(--fg); }
+  .verdicts { background: #fff2b4; color: #7a4500; border-radius: 8px; padding: 10px 14px; margin: 4px 0 12px;
+              font-size: 15px; }
+  .verdicts.pending { background: var(--stat-bg); color: var(--text2); }
+  .no-match { display: none; color: var(--text2); text-align: center; padding: 40px 0; font-size: 18px; }
+  #f-high-potential:checked ~ .nm-high-potential,
+  #f-non-viable:checked ~ .nm-non-viable { display: block; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 32px;
+          overflow-x: auto; scrollbar-width: none; }
+  .tab { padding: 12px 14px; color: #444746; text-decoration: none; font-size: 14px; font-weight: 500;
+         white-space: nowrap; border-bottom: 3px solid transparent; }
+  .tab:hover { background: #f7f7f7; }
+  .tab.empty { color: var(--muted); }
+  .tab .n,
+  .chips .n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 6px;
+                     background: var(--grey-bg); color: var(--text2); font-size: 12px; font-weight: 500;
+                     line-height: 20px; text-align: center; }
+
+  /* Filter chips: radio buttons, so filtering needs no script */
+  .filters > input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .chips label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #dadce0;
+                 border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; user-select: none; }
+  .chips label .icon { display: none; }
+  #f-all:checked ~ .chips [for="f-all"], #f-high-potential:checked ~ .chips [for="f-high-potential"],
+  #f-non-viable:checked ~ .chips [for="f-non-viable"],
+  #f-unscored:checked ~ .chips [for="f-unscored"] {
+    background: var(--green); border-color: var(--green); color: #fff; }
+  #f-all:checked ~ .chips [for="f-all"] .icon, #f-high-potential:checked ~ .chips [for="f-high-potential"] .icon,
+  #f-non-viable:checked ~ .chips [for="f-non-viable"] .icon,
+  #f-unscored:checked ~ .chips [for="f-unscored"] .icon {
+    display: inline; }
+  #f-all:checked ~ .chips [for="f-all"] .n, #f-high-potential:checked ~ .chips [for="f-high-potential"] .n,
+  #f-non-viable:checked ~ .chips [for="f-non-viable"] .n,
+  #f-unscored:checked ~ .chips [for="f-unscored"] .n {
+    background: rgba(255,255,255,.22); color: #fff; }
+  #f-all:focus-visible ~ .chips [for="f-all"], #f-high-potential:focus-visible ~ .chips [for="f-high-potential"],
+  #f-non-viable:focus-visible ~ .chips [for="f-non-viable"],
+  #f-unscored:focus-visible ~ .chips [for="f-unscored"] {
+    outline: 2px solid var(--green); outline-offset: 2px; }
+  #f-high-potential:checked ~ .cards .card:not(.b-high-potential),
+  #f-non-viable:checked ~ .cards .card:not(.b-non-viable),
+  #f-unscored:checked ~ .cards .card:not(.b-unscored) { display: none; }
+
+  /* Idea cards */
+  .card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 0;
+          border-bottom: 1px solid var(--line); }
+  .card:first-child { padding-top: 4px; }
+  .label { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: 12px; font-weight: 500;
+           letter-spacing: .4px; text-transform: uppercase; background: var(--grey-bg); color: var(--text2); }
+  .label.b-high-potential { background: var(--green-chip); color: var(--green); }
+  .label.b-non-viable { background: var(--red-bg); color: var(--red); }
+  .card-title { margin: 0; font: 400 22px/30px var(--sans); }
+  .card-title a,
+  .idea-title a { color: var(--fg); text-decoration: none; }
+  .card-title a:hover { text-decoration: underline; }
+  .card-text { color: var(--text2); }
+  .card-text p { margin: 0 0 8px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+  .fact { padding: 2px 10px; border-radius: 12px; background: var(--stat-bg); border: 1px solid var(--line); }
+  .fact .n { color: var(--green); font-weight: 500; }
+  .fact.rank { background: var(--fg); color: #fff; border-color: var(--fg); font-weight: 500; }
+  .fact.muted { color: var(--text2); }
+  .button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 22px 8px 16px; border-radius: 8px;
+            background: var(--green); color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; }
+  .button:hover { opacity: .9; }
+  .notes { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+  p.notes { font-family: var(--sans); font-size: 13px; margin: 8px 0; }
+
+  /* Folding panels: attributes and reviews */
+  details.panel { width: 100%; border: 1px solid var(--line); border-radius: 16px; margin: 8px 0; overflow: hidden; }
+  details.panel > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px;
+                            cursor: pointer; font-size: 14px; font-weight: 500; list-style: none; }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; flex: none;
+                                   border: solid var(--text2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  details.panel[open] > summary::after { transform: rotate(-135deg); }
+  details.panel > summary .icon { fill: var(--text2); }
+  details.panel > :not(summary) { margin-left: 16px; margin-right: 16px; }
+  details.panel > .table { margin: 0; }
+  details.panel > .table table { border-left: 0; border-right: 0; border-bottom: 0; border-radius: 0; }
+  details.review { border-radius: 12px; }
+
+  /* Long documents with "On this page" */
+  .doc { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 56px; align-items: start; }
+  .toc { position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 14px; }
+  .toc-title { display: flex; align-items: center; gap: 10px; color: #444746; font-size: 15px; margin-bottom: 14px; }
+  .toc a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid var(--line2); color: var(--text2);
+           text-decoration: none; line-height: 1.35; }
+  .toc a.l1 { padding-left: 26px; font-size: 13px; }
+  .toc a:hover { color: var(--fg); border-left-color: var(--green); }
+  .prose { min-width: 0; overflow-wrap: break-word; }
+  .prose h1 { font-size: 30px; line-height: 38px; margin: 0 0 20px; }
+  .prose h2 { font-size: 26px; line-height: 34px; margin: 36px 0 14px; }
+  .prose h3 { font-size: 19px; font-weight: 500; margin: 28px 0 10px; }
+  .prose h4,
+  .prose h5,
+  .prose h6 { font-size: 16px; font-weight: 500; margin: 20px 0 8px; }
+  .prose li { margin: 4px 0; }
+  .prose img { max-width: 100%; border-radius: 8px; }
+  [id] { scroll-margin-top: 72px; }
+  .table { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; border: 1px solid var(--line); }
+  th,
+  td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--stat-bg); font-weight: 500; }
+  td { color: var(--text2); }
+  pre { background: var(--stat-bg); border-radius: 8px; padding: 12px; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--stat-bg); padding: 0 4px; border-radius: 4px; }
+  pre code { padding: 0; }
+  /* Formulas written as MathML. A viewer that cannot lay out MathML shows the
+     formula's source instead, which the annotation holds. */
+  math { font-size: 1.12em; }
+  math[display="block"] { display: block; display: block math; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  @supports not (math-style: normal) {
+    math semantics > :first-child { display: none; }
+    math annotation { display: inline; font-family: var(--mono); font-size: .9em; background: var(--stat-bg);
+                      padding: 0 4px; border-radius: 4px; }
+  }
+  blockquote { border-left: 3px solid var(--line2); margin-left: 0; padding-left: 14px; color: var(--text2); }
+  a.cite { font-size: .78em; text-decoration: none; vertical-align: super; line-height: 0; }
+  p.ref,
+  .section-references p { font-size: 14px; margin: 6px 0; }
+  p.ref a,
+  .section-references a { text-decoration: none; }
+  p.ref a:hover,
+  .section-references a:hover { text-decoration: underline; }
+  p.ref:target { background: var(--green-bg); border-radius: 6px; }
+  .missing { color: var(--text2); font-style: italic; text-align: center; padding: 48px 0; }
+
+  /* One idea's view */
+  .back { display: flex; width: max-content; align-items: center; gap: 8px; margin: 32px 0 16px; color: var(--fg);
+          text-decoration: none; font-size: 14px; font-weight: 500; }
+  .idea-title { font-size: 34px; line-height: 44px; margin: 10px 0 4px; }
+  .idea-view > .notes { display: block; margin-bottom: 20px; }
+
+  .print-only { display: none; }
+  footer { color: var(--text2); font-size: 12px; border-top: 1px solid var(--line); padding: 16px 80px; }
+
+  /* Views: one at a time where :has() is supported, else one long page. */
+  .view { scroll-margin-top: 100vh; }
+  @supports selector(:has(a)) {
+    .view { display: none; }
+    .view:target,
+    .view:has(:target) { display: block; }
+    main:not(:has(:target)) .view.default { display: block; }
+    main:has(.idea-view:target, .idea-view :target) .run-top { display: none; }
+    main:not(:has(:target)) .tab.default,
+    main:has(#ideas:target, #ideas :target) .tab[href="#ideas"],
+    main:has(#knowledge:target, #knowledge :target) .tab[href="#knowledge"],
+    main:has(#report:target, #report :target) .tab[href="#report"],
+    main:has(#plan:target, #plan :target) .tab[href="#plan"] {
+      color: var(--fg); border-bottom-color: var(--green); }
+    main:not(:has(:target)) .tab.default .n,
+    main:has(#ideas:target, #ideas :target) .tab[href="#ideas"] .n { background: var(--green-chip); color: var(--green); }
+  }
+
+  @media (max-width: 900px) {
+    main { padding: 0 16px 48px; }
+    footer { padding: 16px; }
+    .bar { position: static; height: auto; min-height: 56px; flex-wrap: wrap; padding: 10px 16px;
+           gap: 4px 12px; }
+    .bar .name { min-width: 0; flex: 1; }
+    .bar .meta { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 2px 12px; margin-left: 0;
+                 white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 12px; }
+    .bar .meta span + span::before { content: none; }
+    .doc { display: block; }
+    .toc { display: none; }
+    .run-title,
+    .idea-title { font-size: 26px; line-height: 34px; margin-top: 24px; }
+    .card-title { font-size: 19px; line-height: 26px; }
+    .stats,
+    .kvs { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media print {
+    .bar { position: static; height: auto; flex-wrap: wrap; padding: 8px 0; gap: 4px 12px; }
+    .bar .name { min-width: 0; flex: 1; white-space: normal; }
+    .bar .meta { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 2px 12px; margin-left: 0;
+                 white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    .bar .meta span + span::before { content: none; }
+    .tabs,
+    .chips,
+    .back,
+    .toc,
+    .button,
+    .more { display: none !important; }
+    .print-only { display: block; font-size: 28px; }
+    .abstract { display: block; -webkit-line-clamp: none; }
+    .doc { display: block; }
+    a { color: inherit; text-decoration: none; }
+    main,
+    footer { padding-left: 0; padding-right: 0; }
+  }
+</style>
+</head>
+<body>
+<!-- Material Symbols icons, used by the page through <use>. -->
+<svg class="defs" width="0" height="0" aria-hidden="true">
+<symbol id="i-flask" viewBox="0 -960 960 960"><path d="M200-120q-51 0-72.5-45.5T138-250l222-270v-240h-40q-17 0-28.5-11.5T280-800q0-17 11.5-28.5T320-840h320q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760h-40v240l222 270q32 39 10.5 84.5T760-120H200Z"/></symbol>
+<symbol id="i-back" viewBox="0 -960 960 960"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></symbol>
+<symbol id="i-open" viewBox="0 -960 960 960"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h560v-280h80v280q0 33-23.5 56.5T760-120H200Zm188-212-56-56 372-372H560v-80h280v280h-80v-144L388-332Z"/></symbol>
+<symbol id="i-check" viewBox="0 -960 960 960"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></symbol>
+<symbol id="i-grid" viewBox="0 -960 960 960"><path d="M120-520v-320h320v320H120Zm0 400v-320h320v320H120Zm400-400v-320h320v320H520Zm0 400v-320h320v320H520ZM200-600h160v-160H200v160Zm400 0h160v-160H600v160Zm0 400h160v-160H600v160Zm-400 0h160v-160H200v160Z"/></symbol>
+<symbol id="i-spark" viewBox="0 -960 960 960"><path d="m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143Zm-121 167 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z"/></symbol>
+<symbol id="i-toc" viewBox="0 -960 960 960"><path d="M120-240v-80h480v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></symbol>
+<symbol id="i-done" viewBox="0 -960 960 960"><path d="m424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></symbol>
+<symbol id="i-todo" viewBox="0 -960 960 960"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Z"/></symbol>
+<symbol id="i-fail" viewBox="0 -960 960 960"><path d="M480-280q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-160h80v-240h-80v240Zm40 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></symbol>
+</svg>
+<header class="bar">
+  {{logo}}
+  <span class="name">{{title}}</span>
+  <span class="meta">{{meta}}</span>
+</header>
+<main>
+<div class="run-top">
+  <h1 class="run-title">{{title}}</h1>
+  {{state}}
+  {{steps}}
+  {{insights}}
+  <nav class="tabs" aria-label="Views">{{nav}}</nav>
+</div>
+{{content}}
+</main>
+<footer>
+  Rendered by the coscientist CLI from the files of the run folder <code>{{run_dir}}</code> on {{generated}}.
+  Includes the research plan, Google Co-Scientist's saved output, and the run state the CLI records.
+  Hypotheses are machine-generated and unverified: check them, and their sources, before relying on them.
+  Co-Scientist is a research tool. AI can be inaccurate; double check it. Consult a professional for medical advice or diagnosis.
+</footer>
+</body>
+</html>
