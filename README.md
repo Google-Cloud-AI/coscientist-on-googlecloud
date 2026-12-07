@@ -38,10 +38,10 @@ usage of CoScientist via this skill file is subject to the Google Cloud terms
 applicable to CoScientist. See
 [CoScientist documentation](https://docs.cloud.google.com/gemini/enterprise/docs/co-scientist).
 
-Your use of Co-Scientist Enterprise is governed by the
-[Google Cloud Terms of Service](https://cloud.google.com/terms) and the
-[Service Specific Terms](https://cloud.google.com/terms/service-terms),
-including the terms for Pre-GA offerings.
+Co-Scientist is a Generative AI Preview offering, subject to the "Pre-GA
+Offerings Terms" of the Google Cloud
+[Service Specific Terms](https://cloud.google.com/terms/service-terms), and the
+[Additional Terms for Generative AI Preview Products](https://cloud.google.com/terms/genai-preview-products).
 
 ## What is in this repository
 
